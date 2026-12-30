@@ -53,7 +53,7 @@ python build.py               # downloads the bulletins, 46 MB
 python -m known_fix.server    # http://localhost:8781
 ```
 
-Tests: `python -m pytest -q`. Measurements: `python evaluate.py pairs`, then `python evaluate.py search test` and `python evaluate.py read test 100`.
+Tests: `python -m pytest -q`. Measurements: download the complaint files first (see the top of `evaluate.py`), run `python evaluate.py pairs FILE.zip ...`, then `python evaluate.py search test` and `python evaluate.py read test 100`.
 
 For another reading model set `KNOWN_FIX_MODEL` to a `claude-...` name (`pip install anthropic`), or to `NAME@https://host/v1` for an OpenAI-style API with its key in `MODEL_API_KEY`. Your description then leaves your computer. These two routes are written from the documentation and have not been run.
 
