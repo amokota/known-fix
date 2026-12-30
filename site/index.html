@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Known Fix</title><style>
+:root{--bg:#fbfaf7;--ink:#20242b;--soft:#606873;--line:#d8d9d6;--field:#fff;--key:#1d4f91;--on:#fff;--mark:#ffe9a8}
+@media(prefers-color-scheme:dark){:root{--bg:#171a1f;--ink:#eceef1;--soft:#a4acb7;--line:#3a4049;--field:#20252c;--key:#8bb8f2;--on:#10151c;--mark:#5c4a12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:44px 20px 80px}
+h1{font-size:clamp(32px,6.5vw,48px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;max-width:14em}.lead{color:var(--soft);margin:0 0 28px;max-width:36em}
+form{display:grid;grid-template-columns:1fr 1fr 110px;gap:14px}label{font-size:15px;color:var(--soft);display:grid;gap:5px}.wide{grid-column:1/-1}
+select,textarea,button{font:inherit;color:inherit;border-radius:8px;min-height:46px}select,textarea{background:var(--field);border:1px solid var(--line);padding:9px 11px;width:100%}textarea{min-height:104px;resize:vertical}
+button{background:var(--key);color:var(--on);border:0;padding:0 22px;font-weight:600;cursor:pointer;justify-self:start}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+#out{margin-top:40px}h2{font-size:25px;line-height:1.25;margin:0 0 6px}h3{font-size:18px;margin:0}article{border-top:1px solid var(--line);padding:20px 0}.soft{color:var(--soft)}article p{margin:6px 0}mark{background:var(--mark);color:inherit;padding:1px 2px}
+a{color:var(--key)}details{border-top:1px solid var(--line);padding:16px 0}summary{cursor:pointer}details article:first-of-type{border-top:0}.say{border-left:3px solid var(--key);padding:2px 0 2px 14px}
+@media(max-width:560px){form{grid-template-columns:1fr 110px}form label:first-child{grid-column:1/-1}button{width:100%}}</style></head><body><main>
+<h1>Your dealer may already know this fault.</h1><p class="lead">Car makers send their dealers bulletins about faults they have seen, and how to fix them. Owners rarely hear about it. Describe what your car does, and see if yours is in there.</p>
+<form id="f"><label>Make<select id="make" required></select></label><label>Model<select id="model" required disabled></select></label><label>Year<select id="year" required disabled></select></label>
+<label class="wide">What does the car do?<textarea id="words" required maxlength="1500" placeholder="When I brake to a stop, the engine nearly dies and the car shudders."></textarea></label><button id="go" class="wide">Look it up</button></form><div id="out" aria-live="polite"></div></main><script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const nice=s=>s.length>3?s.toLowerCase().replace(/(^|[\s/-])\w/g,c=>c.toUpperCase()):s;
+const fill=(s,a,first)=>{s.replaceChildren(new Option(first,""),...a.map(v=>new Option(typeof v=="string"?nice(v):v,v)));s.disabled=!a.length};
+const get=u=>fetch(u).then(r=>r.json());get("/makes").then(a=>fill($("make"),a,"Choose"));
+$("make").onchange=async()=>{fill($("year"),[],"");fill($("model"),await get("/models?make="+encodeURIComponent($("make").value)),"Choose")};
+$("model").onchange=async()=>fill($("year"),await get(`/years?make=${encodeURIComponent($("make").value)}&model=${encodeURIComponent($("model").value)}`),"Choose");
+const day=d=>/^\d{8}$/.test(d)?new Date(+d.slice(0,4),d.slice(4,6)-1,+d.slice(6)).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"";
+function text(b){const p=el("p"),t=b.text.slice(0,900)+(b.text.length>900?" …":"");const q=(b.quote||"").toLowerCase(),i=q?t.toLowerCase().indexOf(q):-1;if(i<0){p.textContent=t;return p}p.append(t.slice(0,i),el("mark",t.slice(i,i+q.length)),t.slice(i+q.length));return p}
+function card(b){const a=el("article");a.append(el("h3","Bulletin "+b.number),el("p",[day(b.date),b.kind].filter(Boolean).join(" · "),"soft"),text(b));if("url"in b){const p=el("p");if(b.url){const l=el("a","Read the maker's document (PDF)");l.href=b.url;l.target="_blank";l.rel="noopener";p.append(l)}else p.append(el("span","Search nhtsa.gov for ID "+b.id+" to read the document.","soft"));a.append(p)}return a}
+$("f").onsubmit=async e=>{e.preventDefault();const o=$("out"),g=$("go");g.disabled=true;o.replaceChildren(el("p","Reading the bulletins for this car. The first question about a car takes a little longer.","soft"));
+try{const r=await fetch("/look",{method:"POST",body:JSON.stringify({make:$("make").value,model:$("model").value,year:$("year").value,words:$("words").value})}),d=await r.json();if(!r.ok)throw Error(d.error);
+const car=`${$("year").value} ${nice($("make").value)} ${nice($("model").value)}`;o.replaceChildren();const sure=d.matches.filter(m=>m.sure),m=d.matches;
+o.append(el("h2",sure.length?"Yes, this looks like a known fault.":m.length?"Maybe. This one comes close.":"Nothing found that describes this fault."));
+o.append(el("p",`Searched ${d.count} bulletins for the ${car}.`+(m.length?"":" That does not mean the fault is unknown: the file holds only bulletins sent to NHTSA since 2020."),"soft"));
+if(m.length)o.append(el("p",`Ask the service desk: “Does bulletin ${m[0].number} apply to my car?” A bulletin is not a recall, so the repair is free only under warranty or if the bulletin says so.`,"say"));
+m.forEach(b=>o.append(card(b)));if(d.near.length){const x=el("details");x.append(el("summary",m.length?"Other bulletins that sound similar":"Closest bulletins, for a look yourself"),...d.near.map(card));o.append(x)}}
+catch(err){o.replaceChildren(el("p",err.message))}g.disabled=false}
+</script></body></html>

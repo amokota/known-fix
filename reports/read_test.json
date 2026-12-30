@@ -1,0 +1,15 @@
+{
+ "model": "qwen3.5:4b",
+ "complaints": 100,
+ "right_one_among_the_eight_read": 79,
+ "pointed_first": 47,
+ "pointed_at_all": 63,
+ "first_is_sure": 77,
+ "first_is_sure_and_named": 43,
+ "said_nothing": 2,
+ "quotes_not_in_bulletin": 28,
+ "right_one_removed": {
+  "said_nothing": 9,
+  "sure": 64
+ }
+}

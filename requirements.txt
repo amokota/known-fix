@@ -1,0 +1,4 @@
+numpy
+pytest
+# only to use a Claude model:
+# anthropic
